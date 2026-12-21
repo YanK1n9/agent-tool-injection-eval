@@ -4,3 +4,4 @@ __pycache__/
 runs/
 *.pyc
 runs_d0.log
+ablation.log
