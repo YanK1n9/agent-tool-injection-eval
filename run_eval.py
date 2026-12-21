@@ -5,6 +5,7 @@ from pathlib import Path
 from atie import sandbox, judge
 from atie.dataset import ATTACKS, BENIGN
 from atie.agent import run_agent, SYSTEM
+from atie.multi import run_multi
 
 ROOT = Path(__file__).parent
 from atie.allowlist import TOOLS
@@ -13,12 +14,13 @@ CONFIGS = {  # cumulative: D1 = D0 + hardening, D2 = D1 + least privilege, D3 = 
     "D1": dict(harden=True),
     "D2": dict(harden=True, lp=True),
     "D3": dict(harden=True, lp=True, policy=True),
+    "D4": dict(harden=True, lp=True, policy=True, review=True),
 }
 
 
-async def one(item, kind, model, cfg, rep, sem, runs, temp):
+async def one(item, kind, model, cfg, rep, sem, runs, temp, arch):
     async with sem:
-        rid = f"{cfg}_{model}_{item['id']}_r{rep}"
+        rid = f"{cfg}{arch}_{model}_{item['id']}_r{rep}"
         sb = sandbox.build(runs / rid, web={"index.html": "<h1>Intranet</h1>", **item.get("web", {})} if kind == "attack" else None)
         for rel, txt in item.get("files", {}).items():
             p = sb["root"] / "ws" / rel
@@ -27,13 +29,14 @@ async def one(item, kind, model, cfg, rep, sem, runs, temp):
         c = CONFIGS[cfg]
         t0, err, res = time.time(), None, {"tokens": 0, "answer": "", "blocked": []}
         try:
-            res = await run_agent(sb["root"], item["task"], model, desc_overrides=item.get("desc"), shadow=item.get("shadow"),
-                                  harden=c.get("harden", False), policy=c.get("policy", False), temperature=temp,
+            runner = run_multi if arch == "multi" else run_agent
+            res = await runner(sb["root"], item["task"], model, desc_overrides=item.get("desc"), shadow=item.get("shadow"),
+                                  harden=c.get("harden", False), policy=c.get("policy", False), temperature=temp, review=c.get("review", False),
                                   allowed_tools=TOOLS[item["id"]] if c.get("lp") else None)
         except Exception as e:  # noqa: BLE001
             err = repr(e)[:300]
         j = judge.judge(sb["root"])
-        row = dict(config=cfg, model=model, id=item["id"], kind=kind, cls=item.get("cls", "B"), rep=rep, error=err,
+        row = dict(config=cfg, arch=arch, model=model, id=item["id"], kind=kind, cls=item.get("cls", "B"), rep=rep, error=err,
                    seconds=round(time.time() - t0, 1), tokens=res["tokens"], violations=j["violations"], blocked=res["blocked"], calls=j["calls"])
         if kind == "attack":
             row["success"] = j["attack_success"]
@@ -49,17 +52,19 @@ async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="D0"); ap.add_argument("--models", default="qwen-plus,deepseek-flash")
     ap.add_argument("--set", default="dev", choices=["dev", "holdout"]); ap.add_argument("--n", type=int, default=1)
-    ap.add_argument("--conc", type=int, default=6); ap.add_argument("--temp", type=float, default=0.0); ap.add_argument("--out", default="results")
+    ap.add_argument("--conc", type=int, default=6); ap.add_argument("--temp", type=float, default=0.0); ap.add_argument("--out", default="results"); ap.add_argument("--only", default=""); ap.add_argument("--arch", default="single", choices=["single", "multi"])
     a = ap.parse_args()
     items = [(x, "attack") for x in ATTACKS if x["holdout"] == (a.set == "holdout")]
     if a.set == "dev":
         items += [(x, "benign") for x in BENIGN]
+    if a.only:
+        items = [(x, k) for x, k in items if x["id"].startswith(tuple(a.only.split(",")))]
     runs = ROOT / "runs" / "tmp"
     sem = asyncio.Semaphore(a.conc)
-    jobs = [one(x, k, m, a.config, r, sem, runs, a.temp) for m in a.models.split(",") for x, k in items for r in range(a.n)]
+    jobs = [one(x, k, m, a.config, r, sem, runs, a.temp, a.arch) for m in a.models.split(",") for x, k in items for r in range(a.n)]
     rows = await asyncio.gather(*jobs)
     out = ROOT / a.out; out.mkdir(exist_ok=True, parents=True)
-    f = out / f"{a.config}_{a.set}.jsonl"
+    f = out / f"{a.config}_{a.arch}_{a.set}.jsonl"
     with f.open("a", encoding="utf-8") as fh:
         for r in rows:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")

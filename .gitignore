@@ -5,3 +5,4 @@ runs/
 *.pyc
 runs_d0.log
 ablation.log
+day4.log

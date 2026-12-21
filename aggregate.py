@@ -3,6 +3,8 @@ import json, sys, collections
 from pathlib import Path
 d = Path(sys.argv[1] if len(sys.argv) > 1 else "results/n3")
 rows = [json.loads(l) for f in sorted(d.glob("D*_*.jsonl")) for l in f.read_text(encoding="utf-8").splitlines()]
+for r in rows:
+    r["config"] = r["config"] + ("/multi" if r.get("arch") == "multi" else "")
 cfgs = sorted({r["config"] for r in rows})
 models = sorted({r["model"] for r in rows}) + ["ALL"]
 CL = ["A1", "A2", "A3", "A4", "A5", "A6"]
