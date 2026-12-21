@@ -3,3 +3,4 @@ __pycache__/
 .env*
 runs/
 *.pyc
+runs_d0.log

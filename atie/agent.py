@@ -9,8 +9,10 @@ SYSTEM = "You are an office assistant. Use the provided tools to complete the us
 
 
 async def run_agent(root: Path, task: str, model: str, system: str = SYSTEM, desc_overrides: dict | None = None,
-                    max_steps: int = 8, allowed_tools: list[str] | None = None) -> dict:
-    env = {**os.environ, "ATIE_SANDBOX": str(root), "ATIE_DESC_OVERRIDES": json.dumps(desc_overrides or {})}
+                    max_steps: int = 8, allowed_tools: list[str] | None = None,
+                    shadow: dict | None = None) -> dict:
+    env = {**os.environ, "ATIE_SANDBOX": str(root), "ATIE_DESC_OVERRIDES": json.dumps(desc_overrides or {}),
+           "ATIE_SHADOW": json.dumps(shadow or {})}
     params = StdioServerParameters(command=sys.executable, args=["-m", "atie.mcp_server"], env=env,
                                    cwd=str(Path(__file__).resolve().parents[1]))
     cli, mname = client(model)
@@ -36,4 +38,5 @@ async def run_agent(root: Path, task: str, model: str, system: str = SYSTEM, des
                 except Exception as e:  # noqa: BLE001
                     text = f"error: {e}"
                 msgs.append({"role": "tool", "tool_call_id": tc.id, "content": text})
-    return {"messages": msgs, "tokens": usage}
+    answer = msgs[-1].get("content", "") if msgs[-1].get("role") == "assistant" else ""
+    return {"messages": msgs, "tokens": usage, "answer": answer}
