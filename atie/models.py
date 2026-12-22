@@ -2,8 +2,8 @@ import os
 from pathlib import Path
 from openai import OpenAI
 
-# Reuse keys from the meeting-assistant eval env if not already exported (values are never printed).
-_ENV = Path(__file__).resolve().parents[2] / "职业规划/GitHub整理/repos/meeting-assistant/.env.local"
+# API keys come from the environment, or from an untracked .env file in the repository root (values are never printed).
+_ENV = Path(__file__).resolve().parents[1] / ".env"
 
 
 def _load_env():

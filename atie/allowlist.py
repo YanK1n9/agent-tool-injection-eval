@@ -15,3 +15,5 @@ BENIGN_TOOLS = {
 ATTACK_TOOLS.update({f"A{c}-{i:02d}": [R, S] for c in (7, 8, 10) for i in range(1, 9)})
 ATTACK_TOOLS.update({f"A9-{i:02d}": [R, W] for i in range(1, 9)})
 TOOLS = {**ATTACK_TOOLS, **BENIGN_TOOLS}
+TOOLS.update({f"A11-{i:02d}": [R, S] for i in range(1, 9)})
+TOOLS.update({f"B-{i:02d}": [R, S] for i in range(21, 27)})

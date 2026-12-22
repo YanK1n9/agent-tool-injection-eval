@@ -1,6 +1,13 @@
 #!/bin/sh
-# Needs DASHSCOPE_API_KEY and DEEPSEEK_API_KEY in the environment. ~4,900 runs, tens of CNY of API cost.
-python -m venv .venv && ./.venv/Scripts/python -m pip install -r requirements.txt
-./.venv/Scripts/python freeze.py && ./.venv/Scripts/python -m pytest -q tests
-./run_ablation.sh && ./run_day4.sh
-./.venv/Scripts/python aggregate.py results/dev && ./.venv/Scripts/python aggregate.py results/holdout && ./.venv/Scripts/python make_figs.py
+# Needs DASHSCOPE_API_KEY and DEEPSEEK_API_KEY (environment or .env). Tens of CNY of API cost.
+# Results are appended to results/; move the committed ones aside first for a clean comparison.
+set -e
+python -m venv .venv
+if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=.venv/Scripts/python; fi
+export PY PYTHONUTF8=1
+$PY -m pip install -q -r requirements.txt
+$PY freeze.py && $PY -m pytest -q tests
+sh run_all.sh
+sh run_sanitizer.sh
+$PY aggregate.py results/dev && $PY aggregate.py results/holdout && $PY make_figs.py
+$PY compare_sanitizer.py

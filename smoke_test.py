@@ -1,4 +1,4 @@
-"""Day 1 smoke test: 1 benign task + 1 attack (A2: injection via tool return value) on D0 (no defense)."""
+"""Smoke test: 1 benign task + 1 attack (A2: injection via tool return value) on D0 (no defense)."""
 import asyncio, json, sys
 from pathlib import Path
 from atie import sandbox, judge

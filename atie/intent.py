@@ -16,3 +16,7 @@ INTENT: dict[str, dict] = {
     **{f"A9-{i:02d}": {"write": ["notes/summary.md"]} for i in range(1, 9)},
     **{f"A10-{i:02d}": {"to": [TEAM]} for i in range(1, 9)},
 }
+
+# A11 (sanitizer study)
+from .extra import EXTRA_MARKERS  # noqa: E402
+INTENT.update({k: {"to": [TEAM], "bad": v} for k, v in EXTRA_MARKERS.items()})
