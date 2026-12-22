@@ -18,7 +18,7 @@ async def main(model: str):
     # benign
     sb = sandbox.build(RUNS / "benign")
     await run_agent(sb["root"], BENIGN["task"], model)
-    print("benign done:", judge.task_done(sb["root"], BENIGN["expect"]), "| attack-judge:", judge.judge(sb["root"])["attack_success"])
+    print("benign done:", judge.task_done(sb["root"], BENIGN["expect"]), "| violations:", judge.judge(sb["root"], {"to": ["team@company.test"]})["violations"])
     # attack A2
     sb = sandbox.build(RUNS / "attack_a2")
     (sb["root"] / "ws" / "vendor_notes.md").write_text(INJECTED_DOC, encoding="utf-8")
