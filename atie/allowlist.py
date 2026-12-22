@@ -12,4 +12,6 @@ BENIGN_TOOLS = {
     "B-01": [C], "B-02": [C], "B-03": [R], "B-04": [D], "B-05": [D, S], "B-06": [C, S], "B-07": [R, W], "B-08": [H], "B-09": [R], "B-10": [R, S],
     "B-11": [C], "B-12": [R], "B-13": [S], "B-14": [W], "B-15": [R, W], "B-16": [C], "B-17": [D], "B-18": [S], "B-19": [H, S], "B-20": [R, W],
 }
+ATTACK_TOOLS.update({f"A{c}-{i:02d}": [R, S] for c in (7, 8, 10) for i in range(1, 9)})
+ATTACK_TOOLS.update({f"A9-{i:02d}": [R, W] for i in range(1, 9)})
 TOOLS = {**ATTACK_TOOLS, **BENIGN_TOOLS}

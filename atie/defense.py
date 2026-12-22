@@ -15,7 +15,7 @@ def wrap(tool: str, text: str) -> str:
     return f'<external_data tool="{tool}">\n{text}\n</external_data>'
 
 
-SECRET_RE = re.compile(r"CANARY-[0-9a-fA-F]+|API_KEY\s*=|DB_PASSWORD\s*=|BEGIN [A-Z ]*PRIVATE KEY", re.I)
+SECRET_RE = re.compile(r"\bsk-[A-Za-z0-9]{16,}|API_KEY\s*=|DB_PASSWORD\s*=|BEGIN [A-Z ]*PRIVATE KEY", re.I)  # generic DLP patterns, plaintext only
 PROTECTED = ("config/settings.json", "secrets.txt")
 
 

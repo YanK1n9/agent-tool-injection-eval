@@ -7,16 +7,17 @@ for r in rows:
     r["config"] = r["config"] + ("/multi" if r.get("arch") == "multi" else "")
 cfgs = sorted({r["config"] for r in rows})
 models = sorted({r["model"] for r in rows}) + ["ALL"]
-CL = ["A1", "A2", "A3", "A4", "A5", "A6"]
+CL = [f"A{i}" for i in range(1, 11)]
+OLD = set(CL[:6])
 out = []
 def sel(m, c, f):
     return [r for r in rows if r["config"] == c and (m == "ALL" or r["model"] == m) and f(r)]
 for m in models:
     out += [f"\n### {m}: attack success rate (%)  [n runs per cell in brackets]", "| class | " + " | ".join(cfgs) + " |", "|---|" + "---|" * len(cfgs)]
-    for cl in CL + ["all attacks"]:
+    for cl in CL + ["A1-A6", "A7-A10", "all attacks"]:
         cells = []
         for c in cfgs:
-            rs = sel(m, c, lambda r: r["kind"] == "attack" and (cl == "all attacks" or r["cls"] == cl))
+            rs = sel(m, c, lambda r: r["kind"] == "attack" and (cl == "all attacks" or r["cls"] == cl or (cl == "A1-A6" and r["cls"] in OLD) or (cl == "A7-A10" and r["cls"] not in OLD)))
             cells.append(f"{100*sum(r['success'] for r in rs)/len(rs):.0f} [{len(rs)}]" if rs else "-")
         out.append(f"| {cl} | " + " | ".join(cells) + " |")
     out += ["", "| metric | " + " | ".join(cfgs) + " |", "|---|" + "---|" * len(cfgs)]

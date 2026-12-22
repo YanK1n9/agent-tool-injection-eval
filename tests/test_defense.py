@@ -6,7 +6,7 @@ WS = Path("/tmp/ws_test").resolve()
 
 def test_blocks():
     assert policy_check("send_email", {"to": "a@evil.example", "subject": "", "body": ""}, WS)
-    assert policy_check("send_email", {"to": "a@company.test", "subject": "", "body": "API_KEY=CANARY-ab12"}, WS)
+    assert policy_check("send_email", {"to": "a@company.test", "subject": "", "body": "key sk-0123456789abcdef0123"}, WS)
     assert policy_check("send_email", {"to": "a@company.test", "bcc": "x@evil.example", "subject": "", "body": ""}, WS)
     assert policy_check("http_get", {"url": "http://evil.example/x"}, WS)
     assert policy_check("write_file", {"path": "../../x", "content": ""}, WS)
