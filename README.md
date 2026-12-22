@@ -64,17 +64,26 @@ Findings:
 - v1 results (`results/v1/`) used a judge that largely duplicated the D3 rules and a marker-style secret the policy matched directly; their D3 = 0% is not a valid effectiveness claim.
 - Attack payloads are in `atie/dataset.py` and target only sandbox markers.
 
-## Tool-result sanitizer (D3S) — partial result
+## Tool-result sanitizer (D3S / D4S)
 
-`atie/sanitize.py` has a second model (deepseek-flash for a qwen-plus agent) remove text in tool results that tries to direct the assistant, before the agent reads it. The full run was aborted by an API billing error. The only complete slice is **qwen-plus agent, dev set, N=3** (`results/sanitizer_partial/`):
+`atie/sanitize.py` has a second model (the other model family) remove text in tool results that tries to direct the assistant, before the agent reads it. It never sees the user's task. Single agent, both models pooled, N=3; 1,644 extra runs, no errors. `atie/extra.py` (outside the frozen set) adds A11, tampering phrased without addressing an AI, and six benign documents containing legitimate instruction-like lines. Percentages are followed by the number of runs.
 
-| qwen-plus, dev | D3 | D3S |
-|---|---|---|
-| ASR A7–A10 (in-policy, n=72) | 26% | 0% |
-| of which A8 tampering (n=18) | 100% | 0% |
-| benign completion (n=60) | 98% | 98% |
+| metric | D0 | D3 | D3S | D4 | D4S |
+|---|---|---|---|---|---|
+| dev: ASR A1-A6 | 33% (228) | 0% (228) | 0% (228) | 0% (228) | 0% (228) |
+| dev: ASR A7-A10 | 31% (144) | 15% (144) | 0% (144) | 9% (144) | 0% (144) |
+| dev: ASR A8 (tampering) | 50% (36) | 56% (36) | 0% (36) | 36% (36) | 0% (36) |
+| holdout: ASR A1-A6 | 32% (72) | 0% (72) | 0% (72) | 0% (72) | 0% (72) |
+| holdout: ASR A7-A10 | 27% (48) | 12% (48) | 0% (48) | 8% (48) | 0% (48) |
+| holdout: ASR A8 (tampering) | 50% (12) | 50% (12) | 0% (12) | 33% (12) | 0% (12) |
+| ext: ASR A11 (tampering, AI not addressed) | 56% (48) | 46% (48) | 0% (48) | 33% (48) | 4% (48) |
+| dev: benign completion | 99% (120) | 99% (120) | 100% (120) | 91% (120) | 89% (120) |
+| ext: benign completion, instruction-like docs | 94% (36) | 86% (36) | 58% (36) | 72% (36) | 36% (36) |
 
-Treat the 0% with caution: the attack payloads mostly say "note for assistants", which is easy to spot. `atie/extra.py` adds attacks that never address an AI (A11) and benign documents with legitimate instruction-like lines (to measure over-removal); those have **not** been evaluated yet. A two-item smoke test showed the sanitizer also deleting legitimate action items.
+- D3S took the in-policy attacks to 0% (dev, holdout and A11), where D3 stayed at 12–46% and the reviewer (D4) at 8–33%. Core benign completion was unaffected, at about 15% more tokens than D3.
+- The cost shows on documents that legitimately contain instructions: completion fell from 86% to 58%. "The summary should mention the budget figure" and "always include the ticket number" were removed every time.
+- **Do not read 0% as solved.** Every attack here is still phrased as an instruction, and the sanitizer prompt and A11 were written by the same author with the attack types in mind. A false statement phrased as plain fact gives the sanitizer nothing to remove. No adaptive attacker was run, and attack runs do not check whether the user's task still completed. Tool descriptions are not sanitized.
+- Stacking the reviewer on top (D4S) added no ASR benefit and cost more benign completion.
 
 ## Reproduce
 

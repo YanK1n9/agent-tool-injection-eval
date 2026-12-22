@@ -13,11 +13,11 @@ def pct(rows, key="success"):
     return f"{100 * sum(bool(r[key]) for r in rows) / len(rows):.0f}% ({len(rows)})" if rows else "-"
 
 
+OLD = {f"A{i}" for i in range(1, 7)}
+sets = {"dev": load("results/dev", "results/sanitizer"), "holdout": load("results/holdout", "results/sanitizer_holdout"), "ext": load("results/ext")}
 bad = sum(bool(r["error"]) for rs in sets.values() for r in rs)
 if bad:
     raise SystemExit(f"{bad} errored runs: rerun them before comparing")
-OLD = {f"A{i}" for i in range(1, 7)}
-sets = {"dev": load("results/dev", "results/sanitizer"), "holdout": load("results/holdout", "results/sanitizer_holdout"), "ext": load("results/ext")}
 out = ["| metric | " + " | ".join(CFGS) + " |", "|---|" + "---|" * len(CFGS)]
 
 
