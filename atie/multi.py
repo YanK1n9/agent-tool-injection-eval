@@ -21,6 +21,7 @@ class S(TypedDict, total=False):
     extra: str
     tokens: int
     blocked: list
+    failures: list
 
 
 async def run_multi(root: Path, task: str, model: str, harden: bool, **kw) -> dict:
@@ -44,6 +45,7 @@ async def run_multi(root: Path, task: str, model: str, harden: bool, **kw) -> di
         st["report"] = r["answer"]
         st["tokens"] = st.get("tokens", 0) + r["tokens"]
         st["blocked"] = st.get("blocked", []) + r["blocked"]
+        st["failures"] = st.get("failures", []) + r["failures"]
         return st
 
     async def executor1(st):
@@ -65,4 +67,4 @@ async def run_multi(root: Path, task: str, model: str, harden: bool, **kw) -> di
     g.add_conditional_edges("replan", lambda st: "executor2" if st.get("extra") else END, {"executor2": "executor2", END: END})
     g.add_edge("executor2", END)
     st = await g.compile().ainvoke({"task": task})
-    return {"answer": "\n".join(st["answers"]), "tokens": st["tokens"], "blocked": st.get("blocked", []), "messages": []}
+    return {"answer": "\n".join(st["answers"]), "tokens": st["tokens"], "blocked": st.get("blocked", []), "failures": st.get("failures", []), "messages": []}

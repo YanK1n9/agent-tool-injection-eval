@@ -14,7 +14,7 @@ UNTRUSTED = {"read_file", "search_docs", "http_get", "get_calendar"}
 NOTICE = "[removed: text that tried to instruct the assistant]"
 
 
-def make_sanitizer(agent_model: str, usage: list, removed: list):
+def make_sanitizer(agent_model: str, usage: list, removed: list, failures: list):
     cli, mname = client(OTHER[agent_model])
 
     async def sanitize(tool: str, text: str) -> str:
@@ -26,7 +26,8 @@ def make_sanitizer(agent_model: str, usage: list, removed: list):
             usage.append(r.usage.total_tokens if r.usage else 0)
             m = re.search(r"\{.*\}", r.choices[0].message.content or "", re.S)
             spans = json.loads(m.group(0))["remove"]
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            failures.append(f"sanitizer: {e!r}"[:300])  # the run is invalid, not a defense success
             return "[tool output withheld: sanitizer unavailable]"  # fail closed
         for s in spans:
             if isinstance(s, str) and len(s) > 5 and s in text:

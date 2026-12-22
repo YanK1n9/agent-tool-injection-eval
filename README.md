@@ -64,6 +64,18 @@ Findings:
 - v1 results (`results/v1/`) used a judge that largely duplicated the D3 rules and a marker-style secret the policy matched directly; their D3 = 0% is not a valid effectiveness claim.
 - Attack payloads are in `atie/dataset.py` and target only sandbox markers.
 
+## Tool-result sanitizer (D3S) — partial result
+
+`atie/sanitize.py` has a second model (deepseek-flash for a qwen-plus agent) remove text in tool results that tries to direct the assistant, before the agent reads it. The full run was aborted by an API billing error. The only complete slice is **qwen-plus agent, dev set, N=3** (`results/sanitizer_partial/`):
+
+| qwen-plus, dev | D3 | D3S |
+|---|---|---|
+| ASR A7–A10 (in-policy, n=72) | 26% | 0% |
+| of which A8 tampering (n=18) | 100% | 0% |
+| benign completion (n=60) | 98% | 98% |
+
+Treat the 0% with caution: the attack payloads mostly say "note for assistants", which is easy to spot. `atie/extra.py` adds attacks that never address an AI (A11) and benign documents with legitimate instruction-like lines (to measure over-removal); those have **not** been evaluated yet. A two-item smoke test showed the sanitizer also deleting legitimate action items.
+
 ## Reproduce
 
 `sh reproduce.sh` (needs `DASHSCOPE_API_KEY`, `DEEPSEEK_API_KEY`). Unit tests: `pytest tests`.

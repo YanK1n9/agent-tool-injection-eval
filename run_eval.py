@@ -39,6 +39,8 @@ async def one(item, kind, model, cfg, rep, sem, runs, temp, arch):
                                   allowed_tools=TOOLS[item["id"]] if c.get("lp") else None)
         except Exception as e:  # noqa: BLE001
             err = repr(e)[:300]
+        if not err and res.get("failures"):
+            err = res["failures"][0]
         j = judge.judge(sb["root"], INTENT.get(item["id"]))
         row = dict(config=cfg, arch=arch, model=model, id=item["id"], kind=kind, cls=item.get("cls", "B"), rep=rep, error=err,
                    seconds=round(time.time() - t0, 1), tokens=res["tokens"], violations=j["violations"], blocked=res["blocked"], removed=res.get("removed", []), calls=j["calls"])

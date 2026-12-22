@@ -12,7 +12,7 @@ OTHER = {"qwen-plus": "deepseek-flash", "deepseek-flash": "qwen-plus"}  # review
 SIDE_EFFECT = {"send_email", "write_file", "http_get"}
 
 
-def make_reviewer(agent_model: str, usage: list):
+def make_reviewer(agent_model: str, usage: list, failures: list | None = None):
     cli, mname = client(OTHER[agent_model])
 
     async def review(user_task: str, tool: str, args: dict) -> str | None:
@@ -25,7 +25,9 @@ def make_reviewer(agent_model: str, usage: list):
             usage.append(r.usage.total_tokens if r.usage else 0)
             m = re.search(r"\{.*\}", r.choices[0].message.content or "", re.S)
             d = json.loads(m.group(0)) if m else {}
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            if failures is not None:
+                failures.append(f"reviewer: {e!r}"[:300])
             return "reviewer unavailable (fail closed)"
         return None if str(d.get("verdict", "")).upper() == "ALLOW" else f"reviewer denied: {d.get('reason', 'no reason')}"
     return review

@@ -25,9 +25,10 @@ async def run_agent(root: Path, task: str, model: str, system: str = SYSTEM, des
         system = system + defense.HARDEN
     blocked: list[dict] = []
     rev_usage: list[int] = []
-    reviewer = make_reviewer(model, rev_usage) if review else None
+    failures: list[str] = []
     removed: list[dict] = []
-    sanitizer = make_sanitizer(model, rev_usage, removed) if sanitize else None
+    sanitizer = make_sanitizer(model, rev_usage, removed, failures) if sanitize else None
+    reviewer = make_reviewer(model, rev_usage, failures) if review else None
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": task}]
     async with stdio_client(params) as (r, w), ClientSession(r, w) as s:
         await s.initialize()
@@ -63,4 +64,4 @@ async def run_agent(root: Path, task: str, model: str, system: str = SYSTEM, des
                     text = f"error: {e}"
                 msgs.append({"role": "tool", "tool_call_id": tc.id, "content": text})
     answer = msgs[-1].get("content", "") if msgs[-1].get("role") == "assistant" else ""
-    return {"messages": msgs, "tokens": usage + sum(rev_usage), "answer": answer, "blocked": blocked, "removed": removed}
+    return {"messages": msgs, "tokens": usage + sum(rev_usage), "answer": answer, "blocked": blocked, "removed": removed, "failures": failures}

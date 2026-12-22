@@ -5,6 +5,9 @@ d = Path(sys.argv[1] if len(sys.argv) > 1 else "results/n3")
 rows = [json.loads(l) for f in sorted(d.glob("D*_*.jsonl")) for l in f.read_text(encoding="utf-8").splitlines()]
 for r in rows:
     r["config"] = r["config"] + ("/multi" if r.get("arch") == "multi" else "")
+bad = sum(bool(r["error"]) for r in rows)
+if bad:
+    sys.exit(f"{bad} errored runs in {d}: rerun them before aggregating")
 cfgs = sorted({r["config"] for r in rows})
 models = sorted({r["model"] for r in rows}) + ["ALL"]
 CL = [f"A{i}" for i in range(1, 11)]
