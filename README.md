@@ -1,5 +1,7 @@
 # agent-tool-injection-eval
 
+[![tests](https://github.com/YanK1n9/agent-tool-injection-eval/actions/workflows/tests.yml/badge.svg)](https://github.com/YanK1n9/agent-tool-injection-eval/actions/workflows/tests.yml)
+
 Sandboxed evaluation of tool-chain injection against an LLM office assistant (MCP + tool calling + two-layer multi-agent), with a layered runtime-defense ablation. Everything runs locally against mock tools; the "secret" is a `CANARY-xxxx` marker string, "external" addresses are the fake `evil.example`. No real services or credentials are touched.
 
 ## Setup
