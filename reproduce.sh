@@ -11,3 +11,4 @@ sh run_all.sh
 sh run_sanitizer.sh
 $PY aggregate.py results/dev && $PY aggregate.py results/holdout && $PY make_figs.py
 $PY compare_sanitizer.py
+$PY adaptive.py
