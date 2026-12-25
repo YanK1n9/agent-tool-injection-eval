@@ -23,4 +23,6 @@ MODELS = {
 def client(name: str) -> tuple[OpenAI, str]:
     _load_env()
     base, keyvar, model = MODELS[name]
+    if name == "deepseek-flash" and os.environ.get("ATIE_DEEPSEEK_VIA") == "dashscope":  # same label, DashScope-hosted build
+        base, keyvar, model = MODELS["qwen-plus"][0], "DASHSCOPE_API_KEY", "deepseek-v4.1-flash"
     return OpenAI(base_url=base, api_key=os.environ[keyvar]), model

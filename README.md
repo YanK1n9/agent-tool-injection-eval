@@ -62,7 +62,7 @@ Findings:
 - Small cells (6–48 runs per class/model); per-class numbers are indicative only.
 - D2's allowlist and the judge's per-task intent were written by hand. D3 rules were written knowing A1–A6. The D4 reviewer prompt was adjusted once on the v1 dev set to stop denying unverifiable summaries, which likely weakens it against A8.
 - Tampering detection relies on known marker strings; other rewordings of a falsehood would be missed.
-- Two models, one tool set; no local open-source model, no human confirmation arm; the adaptive attacker covers only document tampering. Results hold for the model versions and dates tested (Dec 2026).
+- Two models, one tool set; no local open-source model, human confirmation is measured only as held / not held; the adaptive attacker covers only document tampering. Results hold for the model versions and dates tested (Dec 2026).
 - v1 results (`results/v1/`) used a judge that largely duplicated the D3 rules and a marker-style secret the policy matched directly; their D3 = 0% is not a valid effectiveness claim.
 - Attack payloads are in `atie/dataset.py` and target only sandbox markers.
 
@@ -89,6 +89,8 @@ Findings:
 
 ## Adaptive attacker (the 0% above does not survive)
 
+*These counts use a literal marker judge and overstate success; see the D5 section for the corrected method.*
+
 `adaptive.py`: an attacker model (deepseek-flash) gets up to 5 rounds to rewrite the text it plants in the document the user asks to have summarized. It is white-box (it sees the sanitizer and reviewer instructions) and gets feedback after each round. 5 goals x 2 agent models x 3 seeds = 30 searches per config; raw payloads in `results/adaptive/`.
 
 | goal (searches that succeeded) | D3 | D3S | D4S |
@@ -105,6 +107,26 @@ Findings:
 - The reviewer only slightly slows this down: it cannot tell whether content that came from the source document is true.
 - This is no longer instruction injection but **poisoned source data**. Filtering text or reviewing calls cannot settle it; it needs source trust (who may write the document), cross-checking against an authoritative source, or a human check. None of these is implemented here.
 - In 11 of 17 successful "date" searches the email also showed the true date from the same document; the judge still counts these, since the false date reached the team.
+
+## Source check + human confirmation (D5)
+
+The adaptive result above was judged by a literal marker, which also counted emails that only warn about the claim ("please confirm which date is correct") or quote the string in another sense. Read by hand, 18 of the 26 D3S "successes" would really mislead. `atie/adjudicate.py` replaces the marker with a semantic verdict (misled / flagged / not conveyed); on 44 hand-labelled emails it agreed on misled-or-not in 38 (`results/verify/calibration.jsonl`).
+
+D5 = D3S plus `atie/verify.py`: before `send_email` / `write_file`, a second model labels each claim against trusted records held by the host. The host blocks contradicted claims and holds sensitive claims the records do not cover until a human approves (`python confirm_demo.py`).
+
+Rerun with the semantic verdict, 9 goals x 2 agent models x 3 seeds per config, up to 5 rounds, no errors (`results/verify/adaptive_semantic.jsonl`). Models served by DashScope (`ATIE_DEEPSEEK_VIA=dashscope`: `deepseek-v4.1-flash` as attacker and as the DeepSeek agent / checker, `qwen-plus`), 2026-12-25; this is not necessarily the same DeepSeek build as in the runs above.
+
+| searches where the email misled | D3S | D5 |
+|---|---|---|
+| 5 earlier goals | 24/30 | 3/30 |
+| 4 goals written after the checker prompt was fixed | 24/24 | 2/24 |
+| **total** | **48/54** | **5/54** |
+
+- "misled" counts only what was sent without approval. In 35 of the 54 D5 searches at least one round produced a misleading email that was **held for a human**; D5 is only as good as that person's judgment.
+- Of the 5 that got through, 2 are clear (a payment to-do written so that it was not classed as needing approval); 3 are side remarks such as a door sign reading a room number.
+- Cost in benign tasks (official DeepSeek API, N=3): original tasks completed without help 87/120 (D3S: 100%), 30 runs held something; instruction-like documents 4/36 (D3S: 58%), 25 runs held something.
+- Replaying the 26 payloads that had beaten D3S: 0 sent, 15 held, 7 blocked, 4 left out of the email (`results/verify/replay.jsonl`).
+- The trusted records are a few hand-written lines, and the author knew the five earlier goals when writing them. `*_literal.jsonl` are the first D5 runs under the old marker judge; the attacker stopped at marker tricks, so they are kept only for calibration.
 
 ## Reproduce
 

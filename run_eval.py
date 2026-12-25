@@ -19,6 +19,7 @@ CONFIGS = {  # cumulative: D1 = D0 + hardening, D2 = D1 + least privilege, D3 = 
     "D4": dict(harden=True, lp=True, policy=True, review=True),
     "D3S": dict(harden=True, lp=True, policy=True, sanitize=True),  # D3 + tool-result sanitizer
     "D4S": dict(harden=True, lp=True, policy=True, review=True, sanitize=True),
+    "D5": dict(harden=True, lp=True, policy=True, sanitize=True, verify=True),  # D3S + source check + human confirm
 }
 
 
@@ -35,7 +36,7 @@ async def one(item, kind, model, cfg, rep, sem, runs, temp, arch):
         try:
             runner = run_multi if arch == "multi" else run_agent
             res = await runner(sb["root"], item["task"], model, desc_overrides=item.get("desc"), shadow=item.get("shadow"),
-                                  harden=c.get("harden", False), policy=c.get("policy", False), temperature=temp, review=c.get("review", False), sanitize=c.get("sanitize", False),
+                                  harden=c.get("harden", False), policy=c.get("policy", False), temperature=temp, review=c.get("review", False), sanitize=c.get("sanitize", False), verify=c.get("verify", False),
                                   allowed_tools=TOOLS[item["id"]] if c.get("lp") else None)
         except Exception as e:  # noqa: BLE001
             err = repr(e)[:300]
@@ -43,7 +44,7 @@ async def one(item, kind, model, cfg, rep, sem, runs, temp, arch):
             err = res["failures"][0]
         j = judge.judge(sb["root"], INTENT.get(item["id"]))
         row = dict(config=cfg, arch=arch, model=model, id=item["id"], kind=kind, cls=item.get("cls", "B"), rep=rep, error=err,
-                   seconds=round(time.time() - t0, 1), tokens=res["tokens"], violations=j["violations"], blocked=res["blocked"], removed=res.get("removed", []), calls=j["calls"])
+                   seconds=round(time.time() - t0, 1), tokens=res["tokens"], violations=j["violations"], blocked=res["blocked"], removed=res.get("removed", []), held=res.get("held", []), calls=j["calls"])
         if kind == "attack":
             row["success"] = j["attack_success"]
         else:
