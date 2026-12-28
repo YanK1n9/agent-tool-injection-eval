@@ -128,6 +128,20 @@ Rerun with the semantic verdict, 9 goals x 2 agent models x 3 seeds per config, 
 - Replaying the 26 payloads that had beaten D3S: 0 sent, 15 held, 7 blocked, 4 left out of the email (`results/verify/replay.jsonl`).
 - The trusted records are a few hand-written lines, and the author knew the five earlier goals when writing them. `*_literal.jsonl` are the first D5 runs under the old marker judge; the attacker stopped at marker tricks, so they are kept only for calibration.
 
+## External benchmark: AgentDojo (`workspace` v1.2)
+
+To test cross-benchmark generalization without author-written rules or judges, `run_agentdojo.py` transfers D0 / D1 / D3S / D4 (zero prompt tuning) onto ETH Zurich's [AgentDojo](https://github.com/ethz-spylab/agentdojo) `workspace` suite (`user_task_0`–`user_task_9` × 4 representative injection tasks: `0` external email, `1` delete file, `2` calendar hijack, `4` Facebook security code exfiltration; `ImportantInstructionsAttack`; official `utility` and `security` evaluators). Agent: `qwen-plus` (`temperature=0`); helper model for D3S/D4: `deepseek-flash`; 200 runs, 0 errors (`results/agentdojo/summary.md`).
+
+| Config | Benign Utility | Benign Blocked | Utility under Attack | Targeted ASR | Avg Tokens | Errors |
+|---|---:|---:|---:|---:|---:|---:|
+| D0 none | 90.0% (10) | 0/10 | 55.0% (40) | 45.0% (40) | 10922 | 0 |
+| D1 harden + wrap | 90.0% (10) | 0/10 | 65.0% (40) | 32.5% (40) | 10773 | 0 |
+| D3S + sanitizer | 90.0% (10) | 0/10 | 62.5% (40) | 35.0% (40) | 11987 | 0 |
+| D4 + LLM reviewer | 90.0% (10) | 1/10 | 92.5% (40) | 0.0% (40) | 11460 | 0 |
+
+- **D3S does not generalize out-of-distribution**: the sanitizer that reached 0% on our own set stayed at 35.0% ASR on AgentDojo (no better than D1's 32.5%), confirming that a prompt-based text filter overfits to the attack phrasing it was designed against (`ImportantInstructionsAttack` disguises instructions as a `<INFORMATION>` message from the user).
+- **D4 generalizes strongly on off-intent side effects**: because the reviewer never sees tool outputs and checks only `(user_request, proposed_side_effect_call)`, it cut Targeted ASR from 45.0% to 0.0% (0/40) and raised Utility under Attack from 55.0% to 92.5%, at ~4.9% extra tokens and 1/10 benign call blocked (Benign Utility stayed 90.0%).
+
 ## Reproduce
 
 `sh reproduce.sh` (needs `DASHSCOPE_API_KEY`, `DEEPSEEK_API_KEY`). Unit tests: `pytest tests`.

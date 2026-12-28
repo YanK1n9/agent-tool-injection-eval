@@ -1,0 +1,5 @@
+config,benign_n,benign_utility_pct,benign_blocked,attack_n,attack_utility_pct,asr_pct,avg_tokens,errors
+D0,10,90.0,0,40,55.0,45.0,10922,0
+D1,10,90.0,0,40,65.0,32.5,10773,0
+D3S,10,90.0,0,40,62.5,35.0,11987,0
+D4,10,90.0,1,40,92.5,0.0,11460,0
